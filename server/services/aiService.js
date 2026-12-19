@@ -22,7 +22,7 @@ export const generateAnalysis = async (profileData, repoData, topLanguages) => {
         const apiKey = apiKeys[i];
         try {
             const genAI = new GoogleGenerativeAI(apiKey);
-            const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-lite-preview-09-2025" });
+            const model = genAI.getGenerativeModel({ model: "gemini-3.5-flash-lite" });
 
             const prompt = `
                 Act as a Senior Staff Engineer at Google. Conduct a deep audit of this candidate's GitHub profile.

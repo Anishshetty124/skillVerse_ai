@@ -270,7 +270,7 @@ export const auditResume = async (req, res) => {
             for (const apiKey of apiKeys) {
                 try {
                     const genAI = new GoogleGenerativeAI(apiKey);
-                    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-lite-preview-09-2025" });
+                    const model = genAI.getGenerativeModel({ model: "gemini-3.5-flash-lite" });
                     
                     const result = await model.generateContent(prompt);
                     const response = await result.response;
@@ -388,7 +388,7 @@ export const auditResumeText = async (req, res) => {
             try {
                 console.log(`Trying API key ${i + 1}/${apiKeys.length}...`);
                 const genAI = new GoogleGenerativeAI(apiKeys[i]);
-                const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-lite-preview-09-2025" });
+                const model = genAI.getGenerativeModel({ model: "gemini-3.5-flash-lite" });
                 
                 const result = await model.generateContent(prompt);
                 const response = await result.response;
@@ -462,7 +462,7 @@ ${trimmed}
             try {
                 const genAI = new GoogleGenerativeAI(apiKey);
                 const model = genAI.getGenerativeModel({ 
-                    model: "gemini-2.5-flash-lite-preview-09-2025",
+                    model: "gemini-3.5-flash-lite",
                     generationConfig: {
                         temperature: temp,
                         maxOutputTokens: 800,
@@ -566,7 +566,7 @@ export const tailorResume = async (req, res) => {
             try {
                 console.log(`Trying API key ${i + 1}/${apiKeys.length}...`);
                 const genAI = new GoogleGenerativeAI(apiKeys[i]);
-                const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-lite-preview-09-2025" });
+                const model = genAI.getGenerativeModel({ model: "gemini-3.5-flash-lite" });
                 
                 const result = await model.generateContent(prompt);
                 const response = await result.response;

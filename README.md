@@ -261,7 +261,7 @@ NODE_ENV=development
 
 GEMINI_API_KEY=AIzaSyDL6I6vMnqfD6agky-RkbXdA3trcIeHU2o,AIzaSyBWTPG4euuUhuUoHs_Pi3LPKQhHUdcVKEk,AIzaSyDuNDwa4ts48gfUeE3BnIe5iHGg1oX6oBE,AIzaSyB_Vf-_YrZTptSnSu8eM5MCA5EyoTKTH20,AIzaSyAKJqhFwokv69T8si3I1QNriC51L0KvBTo
 
-GITHUB_TOKEN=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
+GITHUB_TOKEN=your_personal_access_token
 
 MONGO_URI=mongodb+srv://anishshetty124:Anish2puc@cluster0.lpaf4id.mongodb.net/skill_project?retryWrites=true&w=majority&appName=Cluster0
 

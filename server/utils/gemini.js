@@ -44,7 +44,7 @@ const getNextKey = () => {
 const createModel = (key) => {
     const genAI = new GoogleGenerativeAI(key);
     return genAI.getGenerativeModel({ 
-        model: "gemini-2.5-flash-lite-preview-09-2025",
+        model: "gemini-3.5-flash-lite",
         generationConfig: {
             temperature: 0.7,
             maxOutputTokens: 2000,

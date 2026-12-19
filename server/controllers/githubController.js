@@ -19,13 +19,22 @@ export const analyzeGithub = async (req, res) => {
         console.log(`[GitHub] Scanning: ${username}...`);
 
         // 1. Fetch Data (User + 100 Repos to get accurate stats)
-        // We use process.env.GITHUB_TOKEN if available to avoid rate limits
-        const headers = process.env.GITHUB_TOKEN ? { Authorization: `token ${process.env.GITHUB_TOKEN}` } : {};
-        
-        const [userRes, repoRes] = await Promise.all([
-            axios.get(`https://api.github.com/users/${username}`, { headers }),
-            axios.get(`https://api.github.com/users/${username}/repos?sort=updated&per_page=100`, { headers })
+        const token = process.env.GITHUB_TOKEN?.trim();
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
+        const fetchProfile = (requestHeaders = {}) => Promise.all([
+            axios.get(`https://api.github.com/users/${username}`, { headers: requestHeaders }),
+            axios.get(`https://api.github.com/users/${username}/repos?sort=updated&per_page=100`, { headers: requestHeaders })
         ]);
+
+        let userRes;
+        let repoRes;
+        try {
+            [userRes, repoRes] = await fetchProfile(headers);
+        } catch (error) {
+            if (!token || error.response?.status !== 401) throw error;
+            console.warn('[GitHub] Configured token rejected; retrying public profile requests without authentication.');
+            [userRes, repoRes] = await fetchProfile();
+        }
 
         const profile = userRes.data;
         const repos = repoRes.data;
