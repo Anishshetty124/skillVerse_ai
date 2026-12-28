@@ -51,8 +51,27 @@ const useStore = create(
       // --- AUTH STATE ---
       authUser: null,
       authToken: null,
+      notice: null,
       setAuth: (user, token) => set({ authUser: user, authToken: token }),
-      logout: () => set({ authUser: null, authToken: null }),
+      setNotice: (notice) => set({ notice }),
+      clearNotice: () => set({ notice: null }),
+      logout: () => {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.removeItem('auth_token');
+        }
+        set({
+          authUser: null,
+          authToken: null,
+          notice: null,
+          githubData: null,
+          atsData: null,
+          roadmapData: null,
+          auditResult: null,
+          tailorResult: null,
+          linkedinData: null,
+          resumeData: null,
+        });
+      },
     }),
     {
       name: 'career-ai-storage', // The key in localStorage

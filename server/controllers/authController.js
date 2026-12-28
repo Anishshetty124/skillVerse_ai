@@ -3,12 +3,11 @@ import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import { OAuth2Client } from 'google-auth-library';
 import { createRequire } from 'module';
+import { JWT_SECRET, JWT_EXPIRES_IN } from '../config/auth.js';
 
 const require = createRequire(import.meta.url);
 const PDFParse = require('pdf-parse');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-this';
-const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 const googleClient = GOOGLE_CLIENT_ID ? new OAuth2Client(GOOGLE_CLIENT_ID) : null;
 
@@ -65,7 +64,7 @@ export const signin = async (req, res, next) => {
     }
 
     const user = await User.findOne({ email });
-    if (!user) {
+    if (!user || !user.passwordHash) {
       return res.status(401).json({ message: 'Invalid credentials.' });
     }
 
@@ -103,9 +102,10 @@ export const googleAuth = async (req, res, next) => {
 
     const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: GOOGLE_CLIENT_ID });
     const payload = ticket.getPayload();
+    if (!payload?.sub || !payload.email || payload.email_verified !== true) {
+      return res.status(401).json({ message: 'Google account must have a verified email.' });
+    }
     const { sub, email, name, picture } = payload;
-
-    if (!email) return res.status(400).json({ message: 'Google token has no email.' });
 
     let user = await User.findOne({ email });
     if (!user) {

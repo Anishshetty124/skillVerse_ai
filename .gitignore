@@ -1,0 +1,4 @@
+# Local environment files; keep example templates versioned.
+.env
+.env.*
+!.env.example

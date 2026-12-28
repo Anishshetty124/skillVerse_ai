@@ -5,6 +5,7 @@
  */
 
 import axios from 'axios';
+import useStore from '../store/useStore';
 
 // Configuration
 // Use relative URL to leverage Vite proxy in development
@@ -25,6 +26,24 @@ apiClient.interceptors.request.use((config) => {
     }
     return config;
 });
+
+const publicAuthEndpoints = new Set(['/auth/signup', '/auth/signin', '/auth/google']);
+
+apiClient.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        const url = error.config?.url?.split('?')[0];
+        const protectedRequest =
+            url?.startsWith('/resume/') ||
+            (url?.startsWith('/auth/') && !publicAuthEndpoints.has(url));
+
+        if (error.response?.status === 401 && protectedRequest) {
+            useStore.getState().logout();
+        }
+
+        return Promise.reject(error);
+    }
+);
 
 export const api = {
     /**

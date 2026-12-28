@@ -254,23 +254,32 @@ npm install
 
 Create `.env` file in `server/` directory:
 
+Generate a unique JWT secret with:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(64).toString('hex'))"
+```
+
+Never commit real credentials. If a credential was previously committed, rotate it;
+removing it from the current file does not invalidate it.
+
 ```env
 PORT=5000
 
 NODE_ENV=development
 
-GEMINI_API_KEY=AIzaSyDL6I6vMnqfD6agky-RkbXdA3trcIeHU2o,AIzaSyBWTPG4euuUhuUoHs_Pi3LPKQhHUdcVKEk,AIzaSyDuNDwa4ts48gfUeE3BnIe5iHGg1oX6oBE,AIzaSyB_Vf-_YrZTptSnSu8eM5MCA5EyoTKTH20,AIzaSyAKJqhFwokv69T8si3I1QNriC51L0KvBTo
+GEMINI_API_KEY=your_gemini_api_key[,another_key]
 
-GITHUB_TOKEN=your_personal_access_token
+GITHUB_TOKEN=your_github_token
 
-MONGO_URI=mongodb+srv://anishshetty124:Anish2puc@cluster0.lpaf4id.mongodb.net/skill_project?retryWrites=true&w=majority&appName=Cluster0
+MONGO_URI=mongodb://localhost:27017/skill_project
 
 # Auth
-JWT_SECRET=ashwinbhai
+JWT_SECRET=replace_with_the_generated_secret
 JWT_EXPIRES_IN=7d
-GOOGLE_CLIENT_ID=109106026507-71a4v63v30r1ecl1qso8c4ela59l1tc6.apps.googleusercontent.com
+GOOGLE_CLIENT_ID=your_google_client_id.apps.googleusercontent.com
 
-YOUTUBE_API_KEY=AIzaSyCbR8ntfpwWfzpldgrd_VnNzpw8tMAY_Pw
+YOUTUBE_API_KEY=your_youtube_api_key
 ```
 
 **Start Backend:**
@@ -280,6 +289,12 @@ npm run dev
 ```
 
 Server runs on `http://localhost:5000`
+
+Health check: `GET http://localhost:5000/api/health` returns server and MongoDB
+connection status. It responds with HTTP 503 when MongoDB is not connected.
+Authentication endpoints share a 10-attempt / 15-minute limiter in
+`server/middleware/authRateLimiter.js`; inject a different `store` there when
+adding a shared Redis store.
 
 #### Step 3: Frontend Setup
 
@@ -300,13 +315,13 @@ VITE_API_URL=/api
 - Server `.env`:
   - `PORT`: API port (default 5000)
   - `MONGO_URI`: MongoDB connection string (local or Atlas)
-  - `JWT_SECRET`, `JWT_EXPIRES_IN`: Auth token settings
+  - `JWT_SECRET`, `JWT_EXPIRES_IN`: Auth token settings (`JWT_SECRET` is required in production)
   - `GOOGLE_CLIENT_ID`: OAuth Client ID
   - `GEMINI_API_KEY`: Comma-separated list of Gemini API keys for rotation
   - `GITHUB_TOKEN` (optional): Increases GitHub API rate limits
 
 - Client `.env`:
- VITE_GOOGLE_CLIENT_ID=109106026507-71a4v63v30r1ecl1qso8c4ela59l1tc6.apps.googleusercontent.com
+  - `VITE_GOOGLE_CLIENT_ID`: Google OAuth client ID (must match the server's `GOOGLE_CLIENT_ID`)
 
 # Point this to your backend server
 VITE_API_URL=http://localhost:5000/api

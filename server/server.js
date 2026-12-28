@@ -20,6 +20,7 @@ const __dirname = dirname(__filename);
 import connectDB from './config/db.js';
 import apiRoutes from './routes/apiRoutes.js';
 import authRoutes from './routes/authRoutes.js';
+import healthRoutes from './routes/healthRoutes.js';
 import errorHandler from './middleware/errorMiddleware.js';
 
 const app = express(); 
@@ -45,6 +46,8 @@ app.use(express.json()); // Parse JSON bodies
 app.use(express.urlencoded({ extended: true })); // Parse Form Data
 
 // --- 3. ROUTES ---
+
+app.use('/api/health', healthRoutes);
 
 // Mount all API routes under /api
 app.use('/api', apiRoutes);

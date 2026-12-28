@@ -23,10 +23,46 @@ import { api } from './services/api';
 const App = () => {
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [authChecking, setAuthChecking] = useState(() => Boolean(localStorage.getItem('auth_token')));
     const authUser = useStore((s) => s.authUser);
     const logout = useStore((s) => s.logout);
+    const setAuth = useStore((s) => s.setAuth);
+    const notice = useStore((s) => s.notice);
+    const clearNotice = useStore((s) => s.clearNotice);
     const resumeData = useStore((s) => s.resumeData);
     const setResumeData = useStore((s) => s.setResumeData);
+
+    useEffect(() => {
+        let active = true;
+        const token = localStorage.getItem('auth_token');
+
+        if (!token) {
+            logout();
+            return () => {
+                active = false;
+            };
+        }
+
+        api.getMe()
+            .then(({ data }) => {
+                if (active) setAuth(data.user, token);
+            })
+            .catch((err) => {
+                if (!active) return;
+                if (err.response?.status === 401) {
+                    logout();
+                } else {
+                    console.warn('Session validation failed', err.message);
+                }
+            })
+            .finally(() => {
+                if (active) setAuthChecking(false);
+            });
+
+        return () => {
+            active = false;
+        };
+    }, [logout, setAuth]);
 
     // Fetch saved resume once after login so all pages can reuse it
     useEffect(() => {
@@ -47,6 +83,10 @@ const App = () => {
             fetchResume();
         }
     }, [authUser, resumeData, setResumeData]);
+
+    if (authChecking) {
+        return <div className="min-h-screen flex items-center justify-center bg-[#0f172a] text-white" role="status">Checking your session...</div>;
+    }
 
     const navLinks = [
         { path: '/resume-combined', label: 'Resume Tailor', icon: <FileText size={18}/> },
@@ -90,7 +130,7 @@ const App = () => {
                 ))}
                                 <div className="ml-2">
                                     {authUser ? (
-                                        <button onClick={() => { localStorage.removeItem('auth_token'); logout(); }} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold bg-indigo-600 text-white hover:bg-indigo-500">
+                                        <button onClick={logout} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold bg-indigo-600 text-white hover:bg-indigo-500">
                                             <User size={18}/> {authUser.name} (Logout)
                                         </button>
                                     ) : (
@@ -140,7 +180,6 @@ const App = () => {
                         {authUser ? (
                             <button 
                                 onClick={() => { 
-                                    localStorage.removeItem('auth_token'); 
                                     logout(); 
                                     setMobileMenuOpen(false);
                                 }} 
@@ -162,6 +201,15 @@ const App = () => {
             </motion.div>
         )}
       </nav>
+
+      {notice && (
+        <div className="fixed top-20 right-4 z-[60] flex max-w-sm items-start gap-3 rounded-xl border border-amber-400/30 bg-slate-900 p-4 text-sm text-amber-100 shadow-xl" role="status">
+            <span>{notice}</span>
+            <button onClick={clearNotice} className="text-amber-200 hover:text-white" aria-label="Dismiss notification">
+                <X size={18} />
+            </button>
+        </div>
+      )}
 
       {/* Main Content with Page Transitions */}
       <main className="relative z-10 pt-20 sm:pt-24 md:pt-32 pb-10 sm:pb-20 px-4 sm:px-6 md:px-8 max-w-7xl mx-auto min-h-[80vh]">
@@ -254,8 +302,8 @@ const App = () => {
                 }/>
 
                 {/* Auth */}
-                <Route path="/signin" element={<PageWrapper><SignIn /></PageWrapper>} />
-                <Route path="/signup" element={<PageWrapper><SignUp /></PageWrapper>} />
+                <Route path="/signin" element={authUser ? <Navigate to="/" replace /> : <PageWrapper><SignIn /></PageWrapper>} />
+                <Route path="/signup" element={authUser ? <Navigate to="/" replace /> : <PageWrapper><SignUp /></PageWrapper>} />
 
             </Routes>
         </AnimatePresence>

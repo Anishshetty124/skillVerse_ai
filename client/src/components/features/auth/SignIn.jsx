@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { api } from '../../../services/api';
 import useStore from '../../../store/useStore';
 import PasswordInput from '../../ui/PasswordInput';
@@ -8,7 +8,9 @@ import { Upload, X } from 'lucide-react';
 
 const SignIn = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const setAuth = useStore((s) => s.setAuth);
+  const setNotice = useStore((s) => s.setNotice);
 
   const [form, setForm] = useState({ email: '', password: '' });
   const [resumeFile, setResumeFile] = useState(null);
@@ -51,11 +53,11 @@ const SignIn = () => {
           await api.uploadResume(formData);
         } catch (resumeErr) {
           console.error('Resume upload failed:', resumeErr);
-          // Don't block signin, just log the error
+          setNotice('You are signed in, but the resume upload failed. You can upload it later.');
         }
       }
 
-      navigate('/');
+      navigate(location.state?.from || '/', { replace: true });
     } catch (err) {
       setError(err?.response?.data?.message || 'Sign in failed.');
     } finally {
