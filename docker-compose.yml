@@ -27,6 +27,7 @@ services:
       retries: 5
 
   server:
+    image: ${DOCKERHUB_USERNAME:?Set DOCKERHUB_USERNAME in .env}/skillverse-server:latest
     build:
       context: ./server
     restart: unless-stopped
@@ -52,6 +53,7 @@ services:
       retries: 3
 
   client:
+    image: ${DOCKERHUB_USERNAME:?Set DOCKERHUB_USERNAME in .env}/skillverse-client:latest
     build:
       context: ./client
       args:
