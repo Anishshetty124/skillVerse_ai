@@ -3,6 +3,7 @@ import { generateAnalysis } from '../services/aiService.js';
 import multer from 'multer';
 import { PDFParse } from 'pdf-parse';
 import mammoth from 'mammoth';
+import { getRedisJSON, setRedisJSON } from '../config/redis.js';
 
 // Configure multer to store files in memory
 const upload = multer({ storage: multer.memoryStorage() });
@@ -13,10 +14,13 @@ const upload = multer({ storage: multer.memoryStorage() });
  */
 export const analyzeGithub = async (req, res) => {
     try {
-        const { username } = req.body;
+        const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
         if (!username) return res.status(400).json({ success: false, error: { message: "Username required" } });
 
         console.log(`[GitHub] Scanning: ${username}...`);
+        const cacheKey = `github:analysis:${encodeURIComponent(username.toLowerCase())}`;
+        const cached = await getRedisJSON(cacheKey);
+        if (cached) return res.status(200).json(cached);
 
         // 1. Fetch Data (User + 100 Repos to get accurate stats)
         const token = process.env.GITHUB_TOKEN?.trim();
@@ -80,7 +84,7 @@ export const analyzeGithub = async (req, res) => {
 
         // 4. Send Response
         // We merge Manual Stats with AI Analysis
-        res.status(200).json({
+        const response = {
             success: true,
             data: {
                 profile: {
@@ -104,7 +108,9 @@ export const analyzeGithub = async (req, res) => {
                     }
                 }
             }
-        });
+        };
+        await setRedisJSON(cacheKey, response, 3600);
+        res.status(200).json(response);
 
     } catch (error) {
         console.error("GitHub Controller Error:", error.message);

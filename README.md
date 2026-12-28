@@ -5,7 +5,7 @@
 ### AI-Powered Career Intelligence Platform
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![Node.js](https://img.shields.io/badge/Node.js-18+-green.svg)](https://nodejs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-20+-green.svg)](https://nodejs.org/)
 [![React](https://img.shields.io/badge/React-18+-blue.svg)](https://reactjs.org/)
 [![MongoDB](https://img.shields.io/badge/MongoDB-6+-green.svg)](https://www.mongodb.com/)
 
@@ -158,7 +158,7 @@ Together, these produce a clear improvement path: diagnose → tailor → learn 
 ### Backend
 | Technology | Purpose | Version |
 |------------|---------|---------|
-| **Node.js** | Runtime | 18+ |
+| **Node.js** | Runtime | 20+ |
 | **Express.js** | Web Framework | 4.18+ |
 | **MongoDB** | Database | 6.0+ |
 | **Mongoose** | ODM | 8.1+ |
@@ -180,18 +180,13 @@ Together, these produce a clear improvement path: diagnose → tailor → learn 
 
 ### System Design
 
-```
-┌─────────────┐         ┌──────────────┐         ┌─────────────┐
-│   Client    │ ◄─────► │   Express    │ ◄─────► │   MongoDB   │
-│   (React)   │  HTTPS  │   Server     │   TCP   │   Database  │
-└─────────────┘         └──────────────┘         └─────────────┘
-                              │
-                              │ API Calls
-                              ▼
-                        ┌──────────────┐
-                        │   Gemini AI  │
-                        │   (Google)   │
-                        └──────────────┘
+```mermaid
+flowchart LR
+    Browser --> Nginx
+    Nginx --> Express
+    Express <--> Redis
+    Express --> MongoDB
+    Express --> Gemini
 ```
 
 ### Key Design Patterns
@@ -227,11 +222,27 @@ Display in ResumeAudit.jsx with charts/cards
 
 ## 🚀 Quick Start
 
+### Quick Start (Docker)
+
+```bash
+cp .env.example .env
+cp server/.env.example server/.env
+```
+
+Set the URL-safe database/cache passwords in `.env`, and set `JWT_SECRET`,
+`GEMINI_API_KEY`, and matching Google client IDs in the environment files. Then run:
+
+```bash
+docker compose up --build
+```
+
+Open `http://localhost:8080`.
+
 ### Prerequisites
 
 Ensure you have the following installed:
 
-- **Node.js** (v18 or higher) - [Download](https://nodejs.org/)
+- **Node.js** (v20 or higher) - [Download](https://nodejs.org/)
 - **npm** or **yarn** - Comes with Node.js
 - **MongoDB** - [Install locally](https://www.mongodb.com/try/download/community) or use [MongoDB Atlas](https://www.mongodb.com/cloud/atlas)
 - **Git** - [Download](https://git-scm.com/)
@@ -319,6 +330,7 @@ VITE_API_URL=/api
   - `GOOGLE_CLIENT_ID`: OAuth Client ID
   - `GEMINI_API_KEY`: Comma-separated list of Gemini API keys for rotation
   - `GITHUB_TOKEN` (optional): Increases GitHub API rate limits
+  - `REDIS_URL`: Redis connection string; Redis-backed rate limiting and GitHub cache are optional
 
 - Client `.env`:
   - `VITE_GOOGLE_CLIENT_ID`: Google OAuth client ID (must match the server's `GOOGLE_CLIENT_ID`)

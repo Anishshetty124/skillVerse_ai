@@ -98,5 +98,3 @@ export const uploadResumeText = async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 };
-
-export { scanGithub, uploadResumeText };
