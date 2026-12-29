@@ -238,6 +238,56 @@ docker compose up --build
 
 Open `http://localhost:8080`.
 
+### Local Docker Setup (Windows, WSL2, and Docker Desktop)
+
+Install Docker Desktop with the WSL2 backend enabled, start Docker Desktop, and
+run these commands from the repository root in PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+Copy-Item server\.env.example server\.env
+```
+
+Set `DOCKERHUB_USERNAME` in the root `.env` (Compose uses it to resolve the
+published app image names), configure the MongoDB/Redis passwords and
+`VITE_GOOGLE_CLIENT_ID` there, and fill in the required Gemini, JWT, and matching
+Google OAuth values in `server\.env`.
+The MongoDB service is pinned to `mongo:7.0.14` with `platform: linux/amd64`
+to avoid local architecture and image-entrypoint issues. The frontend is
+available at `http://localhost:8080`.
+
+To update local containers from the latest Docker Hub images without building
+on the laptop, start Docker Desktop and run:
+
+```powershell
+.\update-local.ps1
+```
+
+This local Compose environment is independent of the cloud deployments:
+Netlify continues to host the frontend and Render continues to host the backend.
+
+### GitHub Actions CI/CD
+
+The workflow uses `dorny/paths-filter` to limit Docker image builds to changes
+under `client/` or `server/`. Pull requests run Dockerfile checks without
+publishing; pushes to `main` build and push both images to Docker Hub with
+`:latest` and `:${{ github.sha }}` tags and GitHub Actions layer caching.
+
+Before Docker builds, CI runs the Vitest smoke tests:
+
+- `server/tests/health.test.js` checks the health endpoint.
+- `client/src/components/SessionLoader.test.jsx` verifies the loader renders.
+  Client Vitest uses a single worker to keep memory usage predictable.
+
+### Recent UI/UX Updates
+
+- The full-screen animated `SessionLoader` reuses the Terminal brand mark and
+  includes rotating status messages, a shimmer progress bar, light/dark styling,
+  reduced-motion support, and a Render cold-start helper note.
+- The Resume Analyzer in `client/src/components/features/resume/ResumeAudit.jsx`
+  smoothly scrolls to new results, briefly highlights them, and shows a bouncing
+  results indicator while analysis runs and just after it completes.
+
 ### Prerequisites
 
 Ensure you have the following installed:

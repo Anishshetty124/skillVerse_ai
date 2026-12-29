@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useRoadmap } from '../../../hooks/useRoadmap';
 import useStore from '../../../store/useStore';
@@ -6,6 +6,7 @@ import { GlassCard } from '../../ui/GlassCard';
 import { GradientButton } from '../../ui/GradientButton';
 import { CountUp } from '../../ui/Animations';
 import { api } from '../../../services/api';
+import { validateRoadmapSkill } from '../../../utils/validateRoadmapSkill';
 import { Map, ArrowRight, Rocket, BookOpen, CheckCircle2, AlertCircle, Clock, Target, Zap, X, Youtube } from 'lucide-react';
 
 const RoadmapGenerator = () => {
@@ -16,6 +17,7 @@ const RoadmapGenerator = () => {
     const [resources, setResources] = useState([]);
     const [loadingResources, setLoadingResources] = useState(false);
     const [resourceError, setResourceError] = useState('');
+    const resourceRequestRef = useRef(0);
     const { generate, loading, error } = useRoadmap();
     const roadmapData = useStore((s) => s.roadmapData);
     const setRoadmapData = useStore((s) => s.setRoadmapData);
@@ -36,45 +38,16 @@ const RoadmapGenerator = () => {
         };
     }, [roadmapData]);
 
-    const validateSkill = (value) => {
-        const cleaned = value.trim();
-        
-        // Check length
-        if (cleaned.length < 2 || cleaned.length > 80) return null;
-        
-        // Must have at least one letter
-        if (!/[a-zA-Z]/.test(cleaned)) return null;
-        
-        // Must match valid character set
-        if (!/^[a-zA-Z0-9\s\-+.#]+$/.test(cleaned)) return null;
-        
-        // Block obvious keyboard mashing: repeated single chars like 'aaaa'
-        if (/^([a-zA-Z])\1{3,}$/.test(cleaned)) return null; // 'aaaa', 'bbbb', etc.
-        // Block common keyboard row patterns specifically (not all letter words)
-        const lower = cleaned.toLowerCase();
-        const keyboardPatterns = [
-            'qwerty', 'asdfgh', 'zxcvbn', 'qwer', 'asdf', 'zxcv'
-        ];
-        if (keyboardPatterns.some(p => lower.includes(p))) return null;
-        
-        // Block mostly consonants or mostly vowels (weird ratio)
-        const vowels = cleaned.match(/[aeiouAEIOU]/g)?.length || 0;
-        const consonants = cleaned.match(/[bcdfghjklmnpqrstvwxyzBCDFGHJKLMNPQRSTVWXYZ]/g)?.length || 0;
-        const totalLetters = vowels + consonants;
-        if (totalLetters > 0) {
-            const vowelRatio = vowels / totalLetters;
-            // Block if too heavily skewed (e.g., all consonants or all vowels)
-            if (vowelRatio < 0.15 || vowelRatio > 0.85) return null;
-        }
-        
-        return cleaned;
-    };
-
     const handleGenerate = () => {
-        const cleaned = validateSkill(skill);
+        resourceRequestRef.current += 1;
+        setResources([]);
+        setResourceError('');
+        setLoadingResources(false);
+        setRoadmapData(null);
+
+        const cleaned = validateRoadmapSkill(skill);
         if (!cleaned) {
-            setClientError('Enter a real skill (min 3 characters, letters required).');
-            setRoadmapData(null);
+            setClientError('That doesn’t look like a real skill. Try a topic such as Python, Docker, React, DBMS, or OOP.');
             return;
         }
         setClientError('');
@@ -82,26 +55,33 @@ const RoadmapGenerator = () => {
     };
 
     const handleClear = () => {
+        resourceRequestRef.current += 1;
         setRoadmapData(null);
         setClientError('');
         setResources([]);
+        setLoadingResources(false);
         setResourceError('');
     };
 
     const fetchResources = async (query) => {
         if (!query || !query.trim()) return;
+        const requestId = ++resourceRequestRef.current;
         setLoadingResources(true);
         setResourceError('');
         try {
             const res = await api.getLearningResources(query);
             const videos = res.data?.data?.videos;
-            setResources(Array.isArray(videos) ? videos : []);
+            if (resourceRequestRef.current === requestId) {
+                setResources(Array.isArray(videos) ? videos : []);
+            }
         } catch (err) {
             const msg = err.response?.data?.error?.message || err.message || 'Could not fetch resources.';
-            setResourceError(msg);
-            setResources([]);
+            if (resourceRequestRef.current === requestId) {
+                setResourceError(msg);
+                setResources([]);
+            }
         } finally {
-            setLoadingResources(false);
+            if (resourceRequestRef.current === requestId) setLoadingResources(false);
         }
     };
 
@@ -158,7 +138,7 @@ const RoadmapGenerator = () => {
                     </div>
 
                     {(clientError || error) && (
-                        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-red-400/40 bg-red-500/10 text-red-200 text-sm">
+                        <div role="alert" className="mx-auto inline-flex items-center gap-2 rounded-lg border border-red-400/40 bg-red-500/10 px-4 py-2 text-sm text-red-200">
                             <AlertCircle size={16} /> {clientError || error}
                         </div>
                     )}

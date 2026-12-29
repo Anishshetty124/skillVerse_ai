@@ -12,6 +12,7 @@ export const useScanLinkedin = () => {
 
         setLoading(true);
         setError(null);
+        setLinkedinData(null);
 
         const formData = new FormData();
         formData.append('screenshot', imageFile);
@@ -20,10 +21,10 @@ export const useScanLinkedin = () => {
             const res = await api.analyzeLinkedin(formData);
             if (res.data.success) {
                 setLinkedinData(res.data.data);
+                setError(null);
             }
-        } catch (err) {
-            const msg = err.response?.data?.error?.message || "Vision Analysis failed.";
-            setError(msg);
+        } catch {
+            setError("We couldn't analyze your image right now. Please try again in a moment.");
         } finally {
             setLoading(false);
         }

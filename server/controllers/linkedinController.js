@@ -35,9 +35,12 @@ export const analyzeLinkedin = async (req, res) => {
         console.log(`[Vision API] Processing file: ${req.file.originalname}`);
 
         let lastError = null;
-        let uploadResponse = null;
         
         // 2. TRY EACH KEY UNTIL ONE WORKS (Multi-Key Rotation)
+        if (apiKeys.length === 0) {
+            throw new Error('No Gemini API keys configured for LinkedIn vision.');
+        }
+
         for (let i = 0; i < apiKeys.length; i++) {
             const apiKey = apiKeys[i];
             
@@ -48,13 +51,11 @@ export const analyzeLinkedin = async (req, res) => {
                 const genAI = new GoogleGenerativeAI(apiKey);
                 const fileManager = new GoogleAIFileManager(apiKey);
 
-                // 3. Upload to Google's Temporary File Store (only once)
-                if (!uploadResponse) {
-                    uploadResponse = await fileManager.uploadFile(filePath, {
-                        mimeType: req.file.mimetype,
-                        displayName: `User Upload ${Date.now()}`,
-                    });
-                }
+                // Retry the upload together with generation so each key gets a complete attempt.
+                const uploadResponse = await fileManager.uploadFile(filePath, {
+                    mimeType: req.file.mimetype,
+                    displayName: `User Upload ${Date.now()}`,
+                });
 
                 // 4. Generate Content using Vision Model
                 const model = genAI.getGenerativeModel({
@@ -116,27 +117,17 @@ export const analyzeLinkedin = async (req, res) => {
 
             } catch (keyError) {
                 lastError = keyError;
-                
-                // Check if it's a quota/rate limit error (429)
-                if (keyError.message?.includes('429') || keyError.message?.includes('quota')) {
-                    console.warn(`[Vision API] ⚠️ Key ${i + 1} quota exceeded, trying next key...`);
-                    continue; // Try next key
-                } else {
-                    // Non-quota error, throw immediately
-                    console.error(`[Vision API] ❌ Key ${i + 1} failed with non-quota error:`, keyError.message);
-                    throw keyError;
-                }
+                console.warn(`[Vision API] Key ${i + 1} failed; trying the next key: ${keyError.message}`);
             }
         }
 
-        // 6. All keys failed with quota errors
-        throw new Error(`All ${apiKeys.length} API keys exhausted. Last error: ${lastError?.message || 'Unknown'}`);
+        throw lastError || new Error('All configured Gemini keys failed.');
 
     } catch (error) {
         console.error(`[LinkedIn Controller] Error: ${error.message}`);
-        res.status(500).json({ 
+        res.status(apiKeys.length === 0 ? 503 : 502).json({
             success: false, 
-            error: { code: 'VISION_ERROR', message: "Failed to analyze image. All API keys may be at quota limit." } 
+            error: { code: 'VISION_ERROR', message: "We couldn't analyze your image right now. Please try again in a moment." }
         });
 
     } finally {

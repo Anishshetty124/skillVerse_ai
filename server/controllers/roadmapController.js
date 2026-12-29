@@ -5,6 +5,7 @@
  */
 
 import { generateJSON } from '../utils/gemini.js';
+import { isValidRoadmapSkillFormat } from '../utils/validateRoadmapSkill.js';
 
 /**
  * @desc    Generate a 4-Week Skill Mastery Plan
@@ -16,24 +17,7 @@ export const generateRoadmap = async (req, res) => {
         const { skill, currentLevel = "Beginner" } = req.body;
         const cleanedSkill = (skill || '').trim();
 
-        // Comprehensive validation
-        if (cleanedSkill.length < 2 || cleanedSkill.length > 80) {
-            return res.status(400).json({
-                success: false,
-                error: { code: 'INVALID_SKILL_FORMAT', message: "Skill must be 2-80 characters." }
-            });
-        }
-
-        // Block obvious gibberish patterns
-        const hasRepeatedChars = /^([a-zA-Z])\1{3,}$/.test(cleanedSkill); // 'aaaa', 'bbbb'
-        const isKeyboardMashing = /^[qwertyuiopasdfghjklzxcvbnm]{5,}$/.test(cleanedSkill); // keyboard rows
-        const vowels = cleanedSkill.match(/[aeiouAEIOU]/g)?.length || 0;
-        const consonants = cleanedSkill.match(/[bcdfghjklmnpqrstvwxyzBCDFGHJKLMNPQRSTVWXYZ]/g)?.length || 0;
-        const totalLetters = vowels + consonants;
-        const vowelRatio = totalLetters > 0 ? vowels / totalLetters : 0;
-        const isWeirdRatio = vowelRatio < 0.15 || vowelRatio > 0.85;
-        
-        if (hasRepeatedChars || isKeyboardMashing || isWeirdRatio) {
+        if (!isValidRoadmapSkillFormat(cleanedSkill)) {
             return res.status(400).json({
                 success: false,
                 error: { code: 'INVALID_SKILL_FORMAT', message: "That doesn't look like a real skill. Try 'Python', 'Docker', 'React', etc." }
@@ -54,7 +38,7 @@ VALID SKILLS include:
 - Programming languages (Python, JavaScript, Rust, Go)
 - Frameworks/libraries (React, Django, Spring, Vue)
 - Technologies (Docker, Kubernetes, AWS, Terraform)
-- Concepts (System Design, Microservices, OOP, Design Patterns)
+- Concepts and CS subjects (System Design, Microservices, ADBMS, DBMS, OS, CN, OOP, DSA, Design Patterns)
 - Tools (Git, Jenkins, Prometheus, Elasticsearch)
 - Soft skills (Leadership, Communication, Project Management)
 - Data/AI (Machine Learning, Data Science, NLP)
