@@ -12,6 +12,7 @@ import LinkedinScanner from './components/features/linkedin/LinkedinScanner';
 import ResumeAudit from './components/features/resume/ResumeAudit';
 import ResumeTailor from './components/features/resume/ResumeTailor';
 import ResumeCombined from './components/features/resume/ResumeCombined';
+import SessionLoader from './components/SessionLoader';
 
 // Icons
 import { Github, FileText, Map, Linkedin, Terminal, Menu, X, Briefcase, Target, User, Compass } from 'lucide-react';
@@ -85,7 +86,7 @@ const App = () => {
     }, [authUser, resumeData, setResumeData]);
 
     if (authChecking) {
-        return <div className="min-h-screen flex items-center justify-center bg-[#0f172a] text-white" role="status">Checking your session...</div>;
+        return <SessionLoader />;
     }
 
     const navLinks = [

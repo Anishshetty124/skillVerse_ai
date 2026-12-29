@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useStore from '../../../store/useStore';
 import { GlassCard } from '../../ui/GlassCard';
 import { GradientButton } from '../../ui/GradientButton';
-import { Briefcase, AlertTriangle, CheckCircle, Cpu, UploadCloud, ExternalLink, Eye, AlertOctagon, Zap, TrendingUp, XCircle, Target, Award, Flame, AlertCircle } from 'lucide-react';
+import { Briefcase, AlertTriangle, CheckCircle, Cpu, UploadCloud, ExternalLink, Eye, AlertOctagon, Zap, TrendingUp, XCircle, Target, Award, Flame, AlertCircle, ChevronDown } from 'lucide-react';
 import { api } from '../../../services/api';
 
 const ResumeAudit = () => {
@@ -22,8 +22,25 @@ const ResumeAudit = () => {
     const [roastResult, setRoastResult] = useState(null);
     const [roastLoading, setRoastLoading] = useState(false);
     const [roastError, setRoastError] = useState("");
+    const [resultsRecentlyLoaded, setResultsRecentlyLoaded] = useState(false);
+    const [highlightResults, setHighlightResults] = useState(false);
+    const resultsRef = useRef(null);
 
     const hasAnalyzedResume = Boolean(resumeData?.text);
+
+    useEffect(() => {
+        if (!resultsRecentlyLoaded || !result) return undefined;
+
+        resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setHighlightResults(true);
+        const highlightTimer = window.setTimeout(() => setHighlightResults(false), 1800);
+        const indicatorTimer = window.setTimeout(() => setResultsRecentlyLoaded(false), 5000);
+
+        return () => {
+            window.clearTimeout(highlightTimer);
+            window.clearTimeout(indicatorTimer);
+        };
+    }, [result, resultsRecentlyLoaded]);
 
     useEffect(() => {
         if (resumeData?.text) {
@@ -75,6 +92,7 @@ const ResumeAudit = () => {
         setError("");
         setLoading(true);
         setResult(null);
+        setResultsRecentlyLoaded(false);
 
         try {
             let resumeText;
@@ -108,6 +126,7 @@ const ResumeAudit = () => {
             const { data } = await api.auditResumeText(resumeText);
             console.log("Response:", data);
             setResult(data.data);
+            setResultsRecentlyLoaded(true);
             setAuditResult(data.data);
             setResumeData({ type: 'text', text: resumeText });
             setRoastText(resumeText);
@@ -238,9 +257,21 @@ const ResumeAudit = () => {
                     {loading ? "Analyzing..." : "Analyze Resume"}
                 </GradientButton>
 
+                {(loading || resultsRecentlyLoaded) && (
+                    <button
+                        type="button"
+                        onClick={() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                        className="mt-4 flex w-full animate-bounce items-center justify-center gap-2 rounded-lg border border-indigo-400/40 bg-indigo-500/10 px-4 py-3 text-sm font-semibold text-indigo-200 transition-colors hover:bg-indigo-500/20 motion-reduce:animate-none"
+                        aria-label="Scroll to resume analysis results"
+                    >
+                        {loading ? 'Analysis in progress — results will appear below' : 'Results are ready below'}
+                        <ChevronDown size={18} aria-hidden="true" />
+                    </button>
+                )}
+
                 {result && (
                     <button
-                        onClick={() => { setResult(null); setAuditResult(null); }}
+                        onClick={() => { setResult(null); setAuditResult(null); setResultsRecentlyLoaded(false); }}
                         className="w-full mt-2 px-4 py-2 rounded-lg border border-white/20 text-sm font-semibold text-gray-200 hover:bg-white/5 transition-colors"
                     >
                         Clear last result
@@ -346,8 +377,16 @@ const ResumeAudit = () => {
                 )}
             </GlassCard>
 
-            {result && (
-                <div className="space-y-4">
+            <div
+                ref={resultsRef}
+                className={`scroll-mt-24 rounded-2xl transition-all duration-700 ${
+                    highlightResults
+                        ? 'ring-2 ring-indigo-400/70 shadow-xl shadow-indigo-500/15'
+                        : 'ring-0 ring-transparent shadow-none'
+                }`}
+            >
+                {result && (
+                    <div className="space-y-4">
                     <GlassCard className="p-6 sm:p-8">
                         <h2 className="text-xl sm:text-2xl font-bold text-white mb-4 sm:mb-6 flex items-center">
                             <Cpu className="mr-2 text-blue-400" /> ATS Compatibility Score
@@ -638,6 +677,7 @@ const ResumeAudit = () => {
                     </GlassCard>
                 </div>
             )}
+            </div>
         </div>
     );
 };

@@ -1,6 +1,7 @@
 services:
   mongo:
-    image: mongo:7
+    image: mongo:7.0.14
+    platform: linux/amd64
     restart: unless-stopped
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?Set MONGO_ROOT_USERNAME in .env}

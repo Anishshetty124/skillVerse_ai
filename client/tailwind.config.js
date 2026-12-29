@@ -14,6 +14,7 @@ export default {
         'fade-in-up': 'fadeInUp 0.8s ease-out forwards',
         'shine': 'shine 3s linear infinite',
         'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+        'session-shimmer': 'sessionShimmer 1.8s ease-in-out infinite',
       },
       keyframes: {
         fadeInUp: {
@@ -23,7 +24,11 @@ export default {
         shine: {
           '0%': { left: '-100%' },
           '100%': { left: '100%' },
-        }
+        },
+        sessionShimmer: {
+          '0%': { transform: 'translateX(-120%)' },
+          '100%': { transform: 'translateX(280%)' },
+        },
       },
       colors: {
         // Custom "Cyber" Palette extensions if needed
